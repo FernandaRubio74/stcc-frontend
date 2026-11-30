@@ -12,6 +12,7 @@ import {
 } from '../../services/membersService';
 import { getReviewSummary } from '../../services/reviewService';
 import { MembersPanel } from './MembersPanel';
+import { ProjectInvitations, projectInvitationsQueryKey } from './ProjectInvitations';
 import { ApiError } from '../../lib/apiClient';
 import type { ProjectRole } from '../../types/project';
 import { AppShell } from '../../components/AppShell';
@@ -67,7 +68,10 @@ export function ProjectDetailPage() {
       inviteMember(projectId as string, vars, token as string),
     onSuccess: () => {
       setInviteError(null);
-      invalidateMembers();
+      // Se invalidan las INVITACIONES y no los miembros: desde US-045
+      // invitar no crea la membresia, asi que la lista de miembros no
+      // cambia hasta que la persona acepta.
+      queryClient.invalidateQueries({ queryKey: projectInvitationsQueryKey(projectId as string) });
       showToast('Invitación enviada');
     },
     onError: (error: unknown) => {
@@ -143,6 +147,8 @@ export function ProjectDetailPage() {
           inviteError={inviteError}
         />
       )}
+
+      <ProjectInvitations projectId={projectId as string} canManage={project.role === 'owner'} />
     </AppShell>
   );
 }

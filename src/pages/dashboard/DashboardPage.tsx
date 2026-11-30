@@ -12,6 +12,7 @@ import { Alert } from '../../components/Alert';
 import { EmptyState } from '../../components/EmptyState';
 import { Skeleton } from '../../components/Skeleton';
 import { Modal } from '../../components/Modal';
+import { PendingInvitations } from './PendingInvitations';
 import { Icon } from '../../components/icons';
 import { NewProjectForm, type NewProjectFormValues } from './NewProjectForm';
 import { useToast } from '../../components/Toast';
@@ -184,6 +185,11 @@ export function DashboardPage() {
             Nuevo proyecto
           </Button>
         </div>
+
+        {/* Arriba de "Mis proyectos" a proposito: una invitacion pendiente
+            es una decision que el usuario tiene que tomar, y el proyecto NO
+            aparece en la lista de abajo hasta que acepte. */}
+        <PendingInvitations />
 
         {isPending && (
           <div className="grid grid-cols-1 gap-space-lg md:grid-cols-2 lg:grid-cols-3" aria-label="Cargando proyectos">
