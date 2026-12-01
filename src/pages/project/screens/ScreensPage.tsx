@@ -14,6 +14,7 @@ import { StageAssistant } from '../../../components/StageAssistant';
 import { StageGenerateCard } from '../../../components/StageGenerateCard';
 import { ApiError } from '../../../lib/apiClient';
 import { ScreenMapViewer } from './ScreenMapViewer';
+import { MockupGallery } from './MockupGallery';
 import { AppShell } from '../../../components/AppShell';
 import { BackLink } from '../../../components/BackLink';
 import { PageHeader } from '../../../components/PageHeader';
@@ -64,6 +65,11 @@ export function ScreensPage() {
   function invalidate() {
     queryClient.invalidateQueries({ queryKey: screenMapQueryKey });
     queryClient.invalidateQueries({ queryKey: ['project', projectId, 'consistency-check'] });
+    // El catalogo y el HTML de cada maqueta tienen sus propias keys: sin
+    // esto, al regenerar el mapa los iframes seguirian mostrando la version
+    // anterior (es el mismo problema que ya habia con el aviso de conflicto).
+    queryClient.invalidateQueries({ queryKey: ['project', projectId, 'mockups'] });
+    queryClient.invalidateQueries({ queryKey: ['project', projectId, 'mockup'] });
   }
 
   async function handleRefine(instruction: string) {
@@ -207,6 +213,14 @@ export function ScreensPage() {
               diagram={current.diagram}
               screens={current.screens}
               navigation={current.navigation}
+            />
+          </section>
+
+          <section className="space-y-3">
+            <MockupGallery
+              projectId={projectId as string}
+              onRegenerate={canEdit ? () => generateMutation.mutate() : undefined}
+              isRegenerating={generateMutation.isPending}
             />
           </section>
 

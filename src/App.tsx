@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
 import { SsoCallbackPage } from './pages/auth/SsoCallbackPage';
+import { InvitationPage } from './pages/dashboard/InvitationPage';
 import { DashboardPage } from './pages/dashboard/DashboardPage';
 import { ProjectDetailPage } from './pages/project/ProjectDetailPage';
 import { WizardPage } from './pages/project/wizard/WizardPage';
@@ -24,6 +25,14 @@ export function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/auth/sso/callback" element={<SsoCallbackPage />} />
+        <Route
+          path="/invitations/:invitationId"
+          element={
+            <ProtectedRoute>
+              <InvitationPage />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/dashboard"
           element={

@@ -43,3 +43,33 @@ export interface ScreenMapState {
   draft: ScreenMapVersionView | null;
   approved: ScreenMapVersionView | null;
 }
+
+// --- Maquetas de alta fidelidad (mockup/renderer.js en el backend) ---
+
+export type MockupViewport = 'desktop' | 'mobile';
+
+export type MockupState = 'normal' | 'loading' | 'empty' | 'error' | 'success';
+
+export interface MockupScreenSummary {
+  index: number;
+  /** Identificador estable derivado del nombre; se usa en la URL. */
+  slug: string;
+  name: string;
+  purpose: string;
+  visibleToRoles: ProjectRole[];
+  /** Roles de dominio del producto, distintos de los de permisos. */
+  roles: string[];
+  /**
+   * false = la IA no produjo maquetado y la pantalla se deriva de
+   * `mainElements`, asi que se ve simple. Es lo que habilita el boton
+   * "Regenerar con alta fidelidad".
+   */
+  hasLayout: boolean;
+  /** Pantallas a las que llevan sus acciones, para el prototipo clicable. */
+  navigatesTo: string[];
+}
+
+export interface MockupCatalog {
+  versionNumber: number;
+  screens: MockupScreenSummary[];
+}
