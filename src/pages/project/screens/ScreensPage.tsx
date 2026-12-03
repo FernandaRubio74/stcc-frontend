@@ -11,6 +11,7 @@ import {
   refineScreens,
 } from '../../../services/screensService';
 import { StageAssistant } from '../../../components/StageAssistant';
+import { StageIssuesAlert } from '../../../components/StageIssuesAlert';
 import { StageGenerateCard } from '../../../components/StageGenerateCard';
 import { ApiError } from '../../../lib/apiClient';
 import { ScreenMapViewer } from './ScreenMapViewer';
@@ -136,6 +137,11 @@ export function ScreensPage() {
   const { draft, approved } = screenMapQuery.data;
   const current = draft ?? approved;
 
+  // El mapa se guarda aunque tenga problemas; lo que queda bloqueado es
+  // aprobar. Ver StageIssuesAlert.
+  const issues = draft?.mapIssues ?? null;
+  const bloqueaAprobar = issues !== null;
+
   return (
     <AppShell breadcrumb={projectQuery.data.name}>
       <BackLink to={`/projects/${projectId}`}>Volver al proyecto</BackLink>
@@ -143,6 +149,17 @@ export function ScreensPage() {
       <PageHeader title="Mapa de pantallas" />
 
       <StageInconsistencyAlert projectId={projectId as string} ruleStage="screens" />
+
+      {/* El mapa se guarda aunque un rol quede sin pantalla o una referencia
+          no exista: antes la generacion se descartaba entera y el usuario no
+          sabia si su ajuste se habia aplicado. */}
+      <StageIssuesAlert
+        groups={[
+          { label: 'Roles sin ninguna pantalla visible', items: issues?.uncoveredRoles ?? [] },
+          { label: 'Referencias que no existen', items: issues?.invalidReferences ?? [] },
+          { label: 'Navegación hacia pantallas inexistentes', items: issues?.invalidEdges ?? [] },
+        ]}
+      />
 
       <div className="flex flex-wrap items-center justify-between gap-space-md rounded-xl bg-surface-container px-gutter py-space-sm shadow-sm">
         <div className="flex flex-wrap items-center gap-space-sm">
@@ -232,7 +249,13 @@ export function ScreensPage() {
                   Esta versión queda vigente para las etapas siguientes (Pruebas, documento final).
                 </p>
               </div>
-              <Button variant="secondary" onClick={() => setShowApproveConfirm(true)} className="shrink-0">
+              <Button
+                variant="secondary"
+                onClick={() => setShowApproveConfirm(true)}
+                className="shrink-0"
+                disabled={bloqueaAprobar}
+                title={bloqueaAprobar ? 'Hay problemas en el mapa que impiden aprobarlo' : undefined}
+              >
                 <Icon name="arrow_forward" className="text-[16px]" />
                 Aprobar y continuar
               </Button>

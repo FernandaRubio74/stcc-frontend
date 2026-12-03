@@ -24,6 +24,19 @@ export interface NavigationEdge {
   label: string;
 }
 
+/**
+ * Problemas del mapa. El borrador se guarda igual (antes la generacion se
+ * descartaba entera); lo que queda bloqueado es aprobar.
+ */
+export interface ScreenMapIssues {
+  /** Roles de permisos sin ninguna pantalla visible. */
+  uncoveredRoles: ProjectRole[];
+  /** Referencias a campos o endpoints que no existen. */
+  invalidReferences: string[];
+  /** Aristas de navegacion hacia pantallas inexistentes. */
+  invalidEdges: string[];
+}
+
 export type ScreenMapVersionStatus = 'DRAFT' | 'APPROVED';
 
 export interface ScreenMapVersionView {
@@ -37,6 +50,8 @@ export interface ScreenMapVersionView {
   createdById: string | null;
   approvedAt: string | null;
   approvedById: string | null;
+  /** Aditivo: null cuando el mapa esta coherente. */
+  mapIssues?: ScreenMapIssues | null;
 }
 
 export interface ScreenMapState {
