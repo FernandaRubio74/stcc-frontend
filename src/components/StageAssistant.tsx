@@ -4,6 +4,8 @@ import { Button } from './Button';
 import { Alert } from './Alert';
 import { Icon } from './icons';
 import { Textarea } from './Textarea';
+import { ApiError } from '../lib/apiClient';
+import { MAX_CHAT_CHARS, chatCounterLabel } from '../lib/chatLimits';
 
 interface Props {
   /** Id unico de la instancia (ej. "data-model"), para los ids de los campos. */
@@ -28,6 +30,7 @@ export function StageAssistant({ id, placeholder, onSubmit, disabled, disabledRe
   const [instruction, setInstruction] = useState(initialInstruction ?? '');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const counter = chatCounterLabel(instruction.length);
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -38,7 +41,10 @@ export function StageAssistant({ id, placeholder, onSubmit, disabled, disabledRe
       await onSubmit(instruction.trim());
       setInstruction('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Ocurrió un error inesperado');
+      // `userMessage` en vez de `message`: en un 400 de validacion el backend
+      // responde "Datos invalidos" y el motivo real viaja en `details`.
+      if (err instanceof ApiError) setError(err.userMessage);
+      else setError(err instanceof Error ? err.message : 'Ocurrió un error inesperado');
     } finally {
       setIsSubmitting(false);
     }
@@ -62,8 +68,19 @@ export function StageAssistant({ id, placeholder, onSubmit, disabled, disabledRe
             value={instruction}
             onChange={(event) => setInstruction(event.target.value)}
             rows={2}
+            maxLength={MAX_CHAT_CHARS}
             disabled={isSubmitting}
           />
+          {counter && (
+            <p
+              className="text-label-sm text-on-surface-variant"
+              // `polite` y no `assertive`: el contador cambia con cada tecla
+              // y no tiene que interrumpir a quien escribe.
+              aria-live="polite"
+            >
+              {counter}
+            </p>
+          )}
           {error && <Alert>{error}</Alert>}
           <Button type="submit" size="sm" loading={isSubmitting} disabled={!instruction.trim()}>
             <Icon name="auto_awesome" className="text-[16px]" />

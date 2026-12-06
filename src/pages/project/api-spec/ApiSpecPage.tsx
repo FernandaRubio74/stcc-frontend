@@ -12,6 +12,7 @@ import {
   updateApiSpecEndpoints,
 } from '../../../services/apiSpecService';
 import { StageAssistant } from '../../../components/StageAssistant';
+import { StageIssuesAlert } from '../../../components/StageIssuesAlert';
 import { StageGenerateCard } from '../../../components/StageGenerateCard';
 import { ApiError } from '../../../lib/apiClient';
 import { ApiSpecViewer } from './ApiSpecViewer';
@@ -174,6 +175,11 @@ export function ApiSpecPage() {
   const { draft, approved } = apiSpecQuery.data;
   const current = draft ?? approved;
 
+  // El borrador se guarda aunque algun endpoint apunte a una entidad que no
+  // existe; lo que queda bloqueado es aprobar. Ver StageIssuesAlert.
+  const mismatches = draft?.coherenceIssues?.endpointMismatches ?? [];
+  const bloqueaAprobar = mismatches.length > 0;
+
   return (
     <AppShell breadcrumb={projectQuery.data.name}>
       <BackLink to={`/projects/${projectId}`}>Volver al proyecto</BackLink>
@@ -181,6 +187,18 @@ export function ApiSpecPage() {
       <PageHeader title="Especificación de API" />
 
       <StageInconsistencyAlert projectId={projectId as string} ruleStage="api-spec" />
+
+      {/* El borrador se guarda aunque algun endpoint apunte a una entidad
+          inexistente: antes la generacion se descartaba entera y el usuario
+          no sabia si su ajuste se habia aplicado. */}
+      <StageIssuesAlert
+        groups={[
+          {
+            label: 'Endpoints que apuntan a entidades que no existen',
+            items: mismatches.map((m) => `${m.method} ${m.path} (${m.resourceEntity})`),
+          },
+        ]}
+      />
 
       <div className="flex flex-wrap items-center justify-between gap-space-md rounded-xl bg-surface-container px-gutter py-space-sm shadow-sm">
         <div className="flex flex-wrap items-center gap-space-sm">
@@ -270,7 +288,17 @@ export function ApiSpecPage() {
                   Esta versión queda vigente y deja de poder editarse libremente.
                 </p>
               </div>
-              <Button variant="secondary" onClick={() => setShowApproveConfirm(true)} className="shrink-0">
+              <Button
+                variant="secondary"
+                onClick={() => setShowApproveConfirm(true)}
+                className="shrink-0"
+                disabled={bloqueaAprobar}
+                title={
+                  bloqueaAprobar
+                    ? 'Hay endpoints que apuntan a entidades que no existen en el modelo aprobado'
+                    : undefined
+                }
+              >
                 <Icon name="arrow_forward" className="text-[16px]" />
                 Aprobar y continuar
               </Button>

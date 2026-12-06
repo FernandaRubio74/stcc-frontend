@@ -48,7 +48,7 @@ describe('authService', () => {
   });
 
   it('register propaga un ApiError 422 con los detalles de validación', async () => {
-    const details = [{ path: ['password'], message: 'La contrasena debe tener al menos 8 caracteres' }];
+    const details = [{ field: 'password', message: 'La contrasena debe tener al menos 8 caracteres' }];
     mockFetchOnce(422, { error: 'Datos invalidos', details });
 
     await expect(

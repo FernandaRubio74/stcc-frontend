@@ -11,9 +11,11 @@ import {
   refineScreens,
 } from '../../../services/screensService';
 import { StageAssistant } from '../../../components/StageAssistant';
+import { StageIssuesAlert } from '../../../components/StageIssuesAlert';
 import { StageGenerateCard } from '../../../components/StageGenerateCard';
 import { ApiError } from '../../../lib/apiClient';
 import { ScreenMapViewer } from './ScreenMapViewer';
+import { MockupGallery } from './MockupGallery';
 import { AppShell } from '../../../components/AppShell';
 import { BackLink } from '../../../components/BackLink';
 import { PageHeader } from '../../../components/PageHeader';
@@ -64,6 +66,11 @@ export function ScreensPage() {
   function invalidate() {
     queryClient.invalidateQueries({ queryKey: screenMapQueryKey });
     queryClient.invalidateQueries({ queryKey: ['project', projectId, 'consistency-check'] });
+    // El catalogo y el HTML de cada maqueta tienen sus propias keys: sin
+    // esto, al regenerar el mapa los iframes seguirian mostrando la version
+    // anterior (es el mismo problema que ya habia con el aviso de conflicto).
+    queryClient.invalidateQueries({ queryKey: ['project', projectId, 'mockups'] });
+    queryClient.invalidateQueries({ queryKey: ['project', projectId, 'mockup'] });
   }
 
   async function handleRefine(instruction: string) {
@@ -130,6 +137,11 @@ export function ScreensPage() {
   const { draft, approved } = screenMapQuery.data;
   const current = draft ?? approved;
 
+  // El mapa se guarda aunque tenga problemas; lo que queda bloqueado es
+  // aprobar. Ver StageIssuesAlert.
+  const issues = draft?.mapIssues ?? null;
+  const bloqueaAprobar = issues !== null;
+
   return (
     <AppShell breadcrumb={projectQuery.data.name}>
       <BackLink to={`/projects/${projectId}`}>Volver al proyecto</BackLink>
@@ -137,6 +149,17 @@ export function ScreensPage() {
       <PageHeader title="Mapa de pantallas" />
 
       <StageInconsistencyAlert projectId={projectId as string} ruleStage="screens" />
+
+      {/* El mapa se guarda aunque un rol quede sin pantalla o una referencia
+          no exista: antes la generacion se descartaba entera y el usuario no
+          sabia si su ajuste se habia aplicado. */}
+      <StageIssuesAlert
+        groups={[
+          { label: 'Roles sin ninguna pantalla visible', items: issues?.uncoveredRoles ?? [] },
+          { label: 'Referencias que no existen', items: issues?.invalidReferences ?? [] },
+          { label: 'Navegación hacia pantallas inexistentes', items: issues?.invalidEdges ?? [] },
+        ]}
+      />
 
       <div className="flex flex-wrap items-center justify-between gap-space-md rounded-xl bg-surface-container px-gutter py-space-sm shadow-sm">
         <div className="flex flex-wrap items-center gap-space-sm">
@@ -210,6 +233,14 @@ export function ScreensPage() {
             />
           </section>
 
+          <section className="space-y-3">
+            <MockupGallery
+              projectId={projectId as string}
+              onRegenerate={canEdit ? () => generateMutation.mutate() : undefined}
+              isRegenerating={generateMutation.isPending}
+            />
+          </section>
+
           {canApprove && draft && (
             <section className="flex items-center justify-between gap-space-md rounded-xl bg-primary-container/10 p-space-lg">
               <div className="flex flex-col gap-1">
@@ -218,7 +249,13 @@ export function ScreensPage() {
                   Esta versión queda vigente para las etapas siguientes (Pruebas, documento final).
                 </p>
               </div>
-              <Button variant="secondary" onClick={() => setShowApproveConfirm(true)} className="shrink-0">
+              <Button
+                variant="secondary"
+                onClick={() => setShowApproveConfirm(true)}
+                className="shrink-0"
+                disabled={bloqueaAprobar}
+                title={bloqueaAprobar ? 'Hay problemas en el mapa que impiden aprobarlo' : undefined}
+              >
                 <Icon name="arrow_forward" className="text-[16px]" />
                 Aprobar y continuar
               </Button>
