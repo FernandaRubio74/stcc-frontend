@@ -8,6 +8,7 @@ import { Alert } from '../../../components/Alert';
 import { Button } from '../../../components/Button';
 import { Textarea } from '../../../components/Textarea';
 import { Icon } from '../../../components/icons';
+import { MAX_CHAT_CHARS, chatCounterLabel } from '../../../lib/chatLimits';
 
 const STAGE_ORDER: DefinitionStage[] = ['PROBLEM_CONTEXT', 'TARGET_USERS_SCOPE'];
 
@@ -136,6 +137,7 @@ export function ConversationWizard({
   initialDraft,
 }: ConversationWizardProps) {
   const [draft, setDraft] = useState(initialDraft ?? '');
+  const draftCounter = chatCounterLabel(draft.length);
   const isBlocked = blockingQuestions.length > 0;
   const historyRef = useRef<HTMLUListElement>(null);
 
@@ -249,9 +251,15 @@ export function ConversationWizard({
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={handleKeyDown}
             disabled={isSending}
+            maxLength={MAX_CHAT_CHARS}
             placeholder="Escribí tu respuesta, o elegí una sugerencia… (Enter envía, Shift+Enter hace un salto de línea)"
             className="resize-none border-none bg-transparent shadow-none focus:ring-0"
           />
+          {draftCounter && (
+            <p className="px-3 pt-1 text-label-sm text-on-surface-variant" aria-live="polite">
+              {draftCounter}
+            </p>
+          )}
         </div>
         <Button type="submit" disabled={!draft.trim()} loading={isSending} className="shrink-0">
           Enviar
