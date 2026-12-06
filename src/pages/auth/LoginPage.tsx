@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import { LoginForm, type LoginFormValues } from './LoginForm';
 import { login as loginRequest, getGoogleSsoUrl } from '../../services/authService';
@@ -11,6 +11,22 @@ import { Alert } from '../../components/Alert';
 export function LoginPage() {
   usePageTitle('Iniciar sesión');
   const navigate = useNavigate();
+  const location = useLocation();
+
+  /**
+   * A donde ir despues del login. ProtectedRoute deja en el state la ruta
+   * que la persona intentaba abrir (ej. el enlace de una invitacion).
+   *
+   * Se acepta solo una ruta interna que empiece con "/" y que no sea
+   * protocolo-relativa ("//otro-dominio"): si se confiara en el valor tal
+   * cual, un enlace armado a mano podria convertir el login en un redirector
+   * hacia un sitio externo.
+   */
+  const destinoCrudo = (location.state as { from?: string } | null)?.from;
+  const destino =
+    typeof destinoCrudo === 'string' && destinoCrudo.startsWith('/') && !destinoCrudo.startsWith('//')
+      ? destinoCrudo
+      : '/dashboard';
   const { login: setSession } = useAuth();
   const [searchParams] = useSearchParams();
   const [formError, setFormError] = useState<string | null>(null);
@@ -28,7 +44,7 @@ export function LoginPage() {
     mutationFn: loginRequest,
     onSuccess: (session) => {
       setSession(session.token, session.user);
-      navigate('/dashboard', { replace: true });
+      navigate(destino, { replace: true });
     },
     onError: (error: unknown) => {
       setFormError(error instanceof ApiError ? error.message : 'Ocurrió un error inesperado');

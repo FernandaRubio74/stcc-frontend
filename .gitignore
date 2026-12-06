@@ -5,3 +5,6 @@ coverage/
 .env
 *.log
 *.tsbuildinfo
+.vercel
+.env.local
+.env.*.local
