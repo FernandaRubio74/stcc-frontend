@@ -1,7 +1,16 @@
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
+/**
+ * Un problema de validacion del backend, tal como lo arma
+ * `common/middlewares/validate.js`: `field` es la ruta del campo con puntos
+ * (ej. "instruction"), no un array.
+ *
+ * Antes este tipo declaraba `path: (string | number)[]`, una forma que el
+ * backend nunca envio. Nadie lo noto porque ningun componente llegaba a
+ * leer los detalles.
+ */
 export interface ApiValidationIssue {
-  path: (string | number)[];
+  field: string;
   message: string;
 }
 
@@ -23,6 +32,20 @@ export class ApiError extends Error {
     this.status = status;
     this.details = details;
     this.gaps = gaps;
+  }
+
+  /**
+   * El mensaje que se le muestra al usuario.
+   *
+   * Para un 400 de validacion el backend responde siempre `"Datos
+   * invalidos"` y manda el motivo real en `details`. Mostrar solo `message`
+   * dejaba al usuario con un cartel que no explica nada: era el caso de una
+   * instruccion mas larga que el tope del chat, que se leia como una falla
+   * de la aplicacion y no como "acortala".
+   */
+  get userMessage(): string {
+    if (!this.details || this.details.length === 0) return this.message;
+    return this.details.map((issue) => issue.message).join('. ');
   }
 }
 
