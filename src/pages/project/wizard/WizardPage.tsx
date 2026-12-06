@@ -109,7 +109,7 @@ export function WizardPage() {
       queryClient.invalidateQueries({ queryKey: ['project', projectId, 'consistency-check'] });
     },
     onError: (error: unknown) => {
-      setSendError(error instanceof ApiError ? error.message : 'Ocurrió un error inesperado');
+      setSendError(error instanceof ApiError ? error.userMessage : 'Ocurrió un error inesperado');
     },
   });
 
@@ -129,7 +129,7 @@ export function WizardPage() {
       showToast('Etapa avanzada');
     },
     onError: (error: unknown) => {
-      setAdvanceError(error instanceof ApiError ? error.message : 'Ocurrió un error inesperado');
+      setAdvanceError(error instanceof ApiError ? error.userMessage : 'Ocurrió un error inesperado');
     },
   });
 
